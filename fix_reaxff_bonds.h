@@ -34,7 +34,7 @@ class FixReaxFFBonds : public Fix {
   void end_of_step() override;
 
  protected:
-  int me, nprocs, nmax, ntypes, maxsize, compressed;
+  int nmax, compressed, multifile, padflag;
   int *numneigh;
   tagint **neighid;
   double **abo;
