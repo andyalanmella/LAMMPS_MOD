@@ -33,7 +33,7 @@
 
 #include <cmath>
 #include <cstring>
-
+#include <exception>
 using namespace LAMMPS_NS;
 using namespace FixConst;
 
@@ -79,6 +79,11 @@ FixACKS2ReaxFF::FixACKS2ReaxFF(LAMMPS *lmp, int narg, char **arg) :
 
   last_rows_rank = 0;
   last_rows_flag = (comm->me == last_rows_rank);
+
+  if (lmp->citeme) lmp->citeme->add(cite_fix_acks2_reax);
+
+  if (dual_enabled)
+    error->all(FLERR, Error::NOLASTLINE, "Dual keyword only supported with fix qeq/reax/omp");
 }
 
 /* ---------------------------------------------------------------------- */
