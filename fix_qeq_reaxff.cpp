@@ -400,10 +400,10 @@ void FixQEqReaxFF::reallocate_matrix()
 void FixQEqReaxFF::init()
 {
   if (!atom->q_flag)
-    error->all(FLERR,"Fix {} requires atom attribute q", style);
+    error->all(FLERR, Error::NOLASTLINE, "Fix {} requires atom attribute q", style);
 
   if (group->count(igroup) == 0)
-    error->all(FLERR,"Fix {} group has no atoms", style);
+    error->all(FLERR, Error::NOLASTLINE, "Fix {} group has no atoms", style);
 
   // compute net charge and print warning if too large
 
@@ -415,7 +415,7 @@ void FixQEqReaxFF::init()
   MPI_Allreduce(&qsum_local,&qsum,1,MPI_DOUBLE,MPI_SUM,world);
 
   if ((comm->me == 0) && (fabs(qsum) > QSUMSMALL))
-    error->warning(FLERR,"Fix {} group is not charge neutral, net charge = {:.8}", style, qsum);
+    error->warning(FLERR, "Fix {} group is not charge neutral, net charge = {:.8}", style, qsum);
 
   // get pointer to fix efield if present. there may be at most one instance of fix efield in use.
 
@@ -423,13 +423,14 @@ void FixQEqReaxFF::init()
   auto fixes = modify->get_fix_by_style("^efield");
   if (fixes.size() == 1) efield = dynamic_cast<FixEfield *>(fixes.front());
   else if (fixes.size() > 1)
-    error->all(FLERR, "There may be only one fix efield instance used with fix {}", style);
+    error->all(FLERR, Error::NOLASTLINE, "There may be only one fix efield instance used with fix {}", style);
 
   // ensure that fix efield is properly initialized before accessing its data and check some settings
   if (efield) {
     efield->init();
     if (strcmp(update->unit_style,"real") != 0)
-      error->all(FLERR,"Must use unit_style real with fix {} and external fields", style);
+      error->all(FLERR, Error::NOLASTLINE, "Must use unit_style real with fix {} and external fields", style);
+
     if (efield->varflag != FixEfield::CONSTANT)
       error->all(FLERR,"Cannot (yet) use fix {} with variable efield", style);
 
