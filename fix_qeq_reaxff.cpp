@@ -223,10 +223,27 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
     if (chi == nullptr || eta == nullptr || gamma == nullptr)
       error->all(FLERR, Error::NOLASTLINE,
                  "Fix qeq/reaxff could not extract all QEq parameters from pair reaxff");
+     tmp = tmp_all = 0;
+    for (int i = 0; i < nlocal; ++i) {
+      if (mask[i] & groupbit) {
+        if ((chi[type[i]] == 0.0) && (eta[type[i]] == 0.0) && (gamma[type[i]] == 0.0))
+          tmp = type[i];
+      }
+    }
+    MPI_Allreduce(&tmp, &tmp_all, 1, MPI_INT, MPI_MAX, world);
+    if (tmp_all)
+      error->all(FLERR, Error::NOLASTLINE, "No QEq parameters for atom type {} provided by pair reaxff", tmp_all);
     return;
+  } else if (utils::strmatch(arg,"^reax/c")) {
+    error->all(FLERR, Error::NOLASTLINE, "Fix qeq/reaxff keyword 'reax/c' is obsolete; please use 'reaxff'");
+  } else if (platform::file_is_readable(arg)) {
+    ; // arg is readable file. will read below
+  } else {
+    error->all(FLERR, "Unknown fix qeq/reaxff keyword {}", arg);
   }
 
   reaxflag = 0;
+  
   const int ntypes = atom->ntypes;
 
   memory->create(chi,ntypes+1,"qeq/reaxff:chi");
