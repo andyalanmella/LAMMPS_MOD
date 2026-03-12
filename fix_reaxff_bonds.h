@@ -1,4 +1,3 @@
-// clang-format off
 /* -*- c++ -*- ----------------------------------------------------------
    LAMMPS - Large-scale Atomic/Molecular Massively Parallel Simulator
    https://www.lammps.org/, Sandia National Laboratories
@@ -15,7 +14,6 @@
 #ifdef FIX_CLASS
 // clang-format off
 FixStyle(reaxff/bonds,FixReaxFFBonds);
-FixStyle(reax/c/bonds,FixReaxFFBonds);
 // clang-format on
 #else
 
