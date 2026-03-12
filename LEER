@@ -1,0 +1,9 @@
+Este es el código entregado por Francisco, el cual corresponde a modificaciones de REAXFF
+para la inclusion de ZBL. Sin embargo el código se extrajo de una version próxima a 2020 
+por lo que hay cirtas lines de código que son incompatibles con versiones actualizadas de
+LAMMPS.
+
+A continuación se realizaran actualizaciones a este código para actualizarla. Usaremos Git
+para llevar un control de cambios.
+
+
