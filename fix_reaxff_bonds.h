@@ -51,7 +51,6 @@ class FixReaxFFBonds : public Fix {
   int modify_param(int, char **) override;
   double memory_usage() override;
 
-  bigint nvalid, nextvalid();
   struct _reax_list *lists;
   class PairReaxFF *reaxff;
   class NeighList *list;
