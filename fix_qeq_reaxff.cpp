@@ -220,7 +220,7 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
     chi = (double *) pair->extract("chi",tmp);
     eta = (double *) pair->extract("eta",tmp);
     gamma = (double *) pair->extract("gamma",tmp);
-    if (chi == nullptr || eta == nullptr || gamma == nullptr)
+    if ((chi == nullptr) || (eta == nullptr) || (gamma == nullptr))
       error->all(FLERR, Error::NOLASTLINE,
                  "Fix qeq/reaxff could not extract all QEq parameters from pair reaxff");
     tmp = tmp_all = 0;
