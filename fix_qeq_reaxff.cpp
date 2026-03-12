@@ -245,7 +245,6 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
   reaxflag = 0;
   
   const int ntypes = atom->ntypes;
-
   memory->create(chi,ntypes+1,"qeq/reaxff:chi");
   memory->create(eta,ntypes+1,"qeq/reaxff:eta");
   memory->create(gamma,ntypes+1,"qeq/reaxff:gamma");
@@ -274,7 +273,7 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
         gamma[itype] = values.next_double();
       }
     } catch (std::exception &e) {
-      error->one(FLERR,e.what());
+        error->one(FLERR, Error::NOLASTLINE, e.what());
     }
   }
 
