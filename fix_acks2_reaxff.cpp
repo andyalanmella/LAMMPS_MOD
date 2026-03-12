@@ -119,8 +119,6 @@ void FixACKS2ReaxFF::post_constructor()
       s_hist[i][j] = s_hist_X[i][j] = 0.0;
 
   pertype_parameters(pertype_option);
-  if (dual_enabled)
-    error->all(FLERR,"Dual keyword only supported with fix qeq/reax/omp");
 }
 
 /* ---------------------------------------------------------------------- */
