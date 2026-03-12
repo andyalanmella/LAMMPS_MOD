@@ -39,6 +39,8 @@ class FixReaxFFBonds : public Fix {
   tagint **neighid;
   double **abo;
   FILE *fp;
+  std::string filename;
+  bool first_flag;
 
   void allocate();
   void destroy();
