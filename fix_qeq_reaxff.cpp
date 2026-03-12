@@ -207,7 +207,10 @@ int FixQEqReaxFF::setmask()
 
 void FixQEqReaxFF::pertype_parameters(char *arg)
 {
-  // match either new keyword "reaxff" or old keyword "reax/c"
+  const int nlocal = atom->nlocal;
+  const int *mask = atom->mask;
+  const int *type = atom->type;
+
   if (utils::strmatch(arg,"^reax..$")) {
     reaxflag = 1;
     Pair *pair = force->pair_match("^reax..",0);
