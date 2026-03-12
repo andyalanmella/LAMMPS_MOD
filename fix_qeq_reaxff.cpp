@@ -211,9 +211,9 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
   const int *mask = atom->mask;
   const int *type = atom->type;
 
-  if (utils::strmatch(arg,"^reax..$")) {
+  if (utils::strmatch(arg,"^reaxff")) {
     reaxflag = 1;
-    Pair *pair = force->pair_match("^reax..",0);
+    Pair *pair = force->pair_match("^reaxff",0);
     if (!pair) error->all(FLERR,"No reaxff pair style for fix qeq/reaxff");
 
     int tmp;
