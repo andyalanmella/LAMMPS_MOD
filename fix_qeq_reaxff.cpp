@@ -216,7 +216,7 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
     Pair *pair = force->pair_match("^reaxff",0);
     if (!pair) error->all(FLERR, Error::NOLASTLINE, "No reaxff pair style for fix qeq/reaxff");
 
-    int tmp;
+    int tmp, tmp_all;
     chi = (double *) pair->extract("chi",tmp);
     eta = (double *) pair->extract("eta",tmp);
     gamma = (double *) pair->extract("gamma",tmp);
