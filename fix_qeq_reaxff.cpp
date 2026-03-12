@@ -189,7 +189,7 @@ void FixQEqReaxFF::post_constructor()
 
   pertype_parameters(pertype_option);
   if (dual_enabled)
-    error->all(FLERR,"Dual keyword only supported with fix qeq/reaxff/omp");
+    error->all(FLERR, Error::NOLASTLINE, "Dual keyword only supported with fix qeq/reaxff/omp");
 }
 
 /* ---------------------------------------------------------------------- */
