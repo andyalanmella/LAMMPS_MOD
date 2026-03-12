@@ -223,7 +223,7 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
     if (chi == nullptr || eta == nullptr || gamma == nullptr)
       error->all(FLERR, Error::NOLASTLINE,
                  "Fix qeq/reaxff could not extract all QEq parameters from pair reaxff");
-     tmp = tmp_all = 0;
+    tmp = tmp_all = 0;
     for (int i = 0; i < nlocal; ++i) {
       if (mask[i] & groupbit) {
         if ((chi[type[i]] == 0.0) && (eta[type[i]] == 0.0) && (gamma[type[i]] == 0.0))
@@ -273,7 +273,7 @@ void FixQEqReaxFF::pertype_parameters(char *arg)
         gamma[itype] = values.next_double();
       }
     } catch (std::exception &e) {
-        error->one(FLERR, Error::NOLASTLINE, e.what());
+      error->one(FLERR, Error::NOLASTLINE, e.what());
     }
   }
 
@@ -341,7 +341,8 @@ void FixQEqReaxFF::reallocate_storage()
 
 void FixQEqReaxFF::allocate_matrix()
 {
-  int i,ii,m;
+  int i,ii;
+  bigint m;
 
   int mincap;
   double safezone;
