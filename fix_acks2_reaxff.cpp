@@ -139,8 +139,8 @@ void FixACKS2ReaxFF::pertype_parameters(char *arg)
 
     if (chi == nullptr || eta == nullptr || gamma == nullptr ||
         bcut_acks2 == nullptr || bond_softness_ptr == nullptr)
-      error->all(FLERR,
-                 "Fix acks2/reaxff could not extract params from pair reaxff");
+      error->all(FLERR, Error::NOLASTLINE, "Fix {} could not extract params from pair reaxff",
+                 style);
     bond_softness = *bond_softness_ptr;
     return;
   }
