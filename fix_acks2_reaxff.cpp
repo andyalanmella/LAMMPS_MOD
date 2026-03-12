@@ -108,8 +108,6 @@ FixACKS2ReaxFF::~FixACKS2ReaxFF()
 
 void FixACKS2ReaxFF::post_constructor()
 {
-  if (lmp->citeme) lmp->citeme->add(cite_fix_acks2_reax);
-
   memory->create(s_hist_last,2,nprev,"acks2/reax:s_hist_last");
   for (int i = 0; i < 2; i++)
     for (int j = 0; j < nprev; ++j)
