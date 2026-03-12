@@ -1154,7 +1154,8 @@ void FixQEqReaxFF::get_chi_field()
 
   // efield energy is in real units of kcal/mol/angstrom, need to convert to eV
 
-  const double factor = -1.0/force->qe2f;
+  const double qe2f = force->qe2f;
+  const double factor = -1.0/qe2f;
 
   // currently we only support constant efield
   // atom selection is for the group of fix efield
