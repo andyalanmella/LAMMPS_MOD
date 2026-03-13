@@ -15,7 +15,6 @@
 #ifdef FIX_CLASS
 // clang-format off
 FixStyle(reaxff/species,FixReaxFFSpecies);
-FixStyle(reax/c/species,FixReaxFFSpecies);
 // clang-format on
 #else
 
@@ -24,13 +23,13 @@ FixStyle(reax/c/species,FixReaxFFSpecies);
 
 #include "fix.h"
 
-#define BUFLEN 1000
-
 namespace LAMMPS_NS {
 
+// NOLINTBEGIN
 typedef struct {
   double x, y, z;
 } AtomCoord;
+// NOLINTEND
 
 class FixReaxFFSpecies : public Fix {
  public:
@@ -44,15 +43,13 @@ class FixReaxFFSpecies : public Fix {
   double compute_vector(int) override;
 
  protected:
-  int nmax, nlocal, ntypes, ntotal;
+  int nmax, nlocal, ntypes, nutypes, ntotal;
   int nrepeat, nfreq, posfreq, compressed, ndelspec;
   int Nmoltype, vector_nmole, vector_nspec;
   int *Name, *MolName, *NMol, *nd, *MolType, *molmap, *mark;
   int *Mol2Spec;
   double *clusterID;
   AtomCoord *x0;
-
-  double bg_cut;
   double **BOCut;
 
   std::vector<std::string> del_species;
