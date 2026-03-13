@@ -175,8 +175,9 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
     // set BO cutoff
     if (strcmp(arg[iarg], "cutoff") == 0) {
       if (iarg + 4 > narg) utils::missing_cmd_args(FLERR, "fix reaxff/species cutoff", error);
-      itype = utils::inumeric(FLERR, arg[iarg + 1], false, lmp);
-      jtype = utils::inumeric(FLERR, arg[iarg + 2], false, lmp);
+      int ilo, ihi, jlo, jhi;
+      utils::bounds(FLERR, arg[iarg + 1], 1, atom->ntypes, ilo, ihi, error);
+      utils::bounds(FLERR, arg[iarg + 2], 1, atom->ntypes, jlo, jhi, error);
       bo_cut = utils::numeric(FLERR, arg[iarg + 3], false, lmp);
       if ((itype <= 0) || (jtype <= 0) || (itype > ntypes) || (jtype > ntypes))
         error->all(FLERR, "Fix reaxff/species cutoff atom type(s) out of range");
