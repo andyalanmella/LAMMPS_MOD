@@ -89,6 +89,9 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
   nvalid = -1;
 
   ntypes = atom->ntypes;
+  eletype.resize(ntypes);
+  ueletype.resize(ntypes);
+  ele2uele.resize(ntypes);
 
   nevery = utils::inumeric(FLERR, arg[3], false, lmp);
   nrepeat = utils::inumeric(FLERR, arg[4], false, lmp);
