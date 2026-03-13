@@ -142,16 +142,11 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       fp = fopen(arg[6], "w");
 
     if (!fp)
-      error->one(FLERR, 6, "Cannot open fix reaxff/species file {}: {}", arg[6], utils::getsyserror());
+      error->one(FLERR, 6, "Cannot open fix reaxff/species file {}: {}", arg[6],
+                 utils::getsyserror());
   }
 
   x0 = nullptr;
-  clusterID = nullptr;
-
-  int ntmp = 1;
-  memory->create(x0, ntmp, "reaxff/species:x0");
-  memory->create(clusterID, ntmp, "reaxff/species:clusterID");
-  vector_atom = clusterID;
 
   nmax = 0;
   setupflag = 0;
