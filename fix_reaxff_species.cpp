@@ -50,6 +50,20 @@
 using namespace LAMMPS_NS;
 using namespace FixConst;
 
+static const char cite_reaxff_species_delete[] =
+    "fix reaxff/species, 'delete' keyword: https://doi.org/10.1016/j.carbon.2022.11.002\n\n"
+    "@Article{Gissinger23,\n"
+    " author = {J. R. Gissinger, S. R. Zavada, J. G. Smith, J. Kemppainen, I. Gallegos, G. M. "
+    "Odegard, E. J. Siochi, K. E. Wise},\n"
+    " title = {Predicting char yield of high-temperature resins},\n"
+    " journal = {Carbon},\n"
+    " year =    2023,\n"
+    " volume =  202,\n"
+    " pages =   {336-347}\n"
+    "}\n\n";
+
+enum { NONE, NATIVE, JSON }; // output file type
+
 /* ---------------------------------------------------------------------- */
 
 FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
