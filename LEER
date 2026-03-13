@@ -1,7 +1,30 @@
 Este es el código entregado por Francisco, el cual corresponde a modificaciones de REAXFF
-para la inclusion de ZBL. Sin embargo el código se extrajo de una version próxima a 2020 
+para la inclusion de ZBL. Sin embargo el código se extrajo de una version próxima a 2022 
 por lo que hay cirtas lines de código que son incompatibles con versiones actualizadas de
 LAMMPS.
+
+Se comparó el código de algunos archivos y se noto que no existian diferencia con el original
+del 2022 por lo tanto no tienen modificaciones de la implemantacion ZBL, por lo que se eliminaron y 
+repisieron con versiones actualizadas del 2025. El listado de estos archivos es el siguiente:
+
+- compute_spec_atom.h
+- compute_spec_atom.cpp
+- fix_acks2_reaxff.h
+- fix_acks2_reaxff.cpp
+- fix_reaxff_bonds.cpp
+- pair_reaxff.h
+- reaxff_control.cpp
+- reaxff_defs.h
+- reaxff_forces.cpp
+- reaxff_inline.h
+- reaxff_multi_body.cpp
+- reaxff_reset_tools.cpp
+- reaxff_torsion_angles.cpp
+- reaxff_valence_angle.cpp
+
+Todos los otros archivos presentan diferencias respecto a los archivos de REAXFF originales del 2025,
+por lo que no pueden ser simplemente sustituidos. Sin embargo partes del codigo que se encuentre actualizado 
+el 2025 será incluido en el codigo modidificado de Francisco.
 
 A continuación se realizaran actualizaciones a este código para actualizarla. Usaremos Git
 para llevar un control de cambios.
