@@ -159,10 +159,12 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
     for (int j = 1; j < np1; j++) BOCut[i][j] = bo_cut;
 
   // optional args
-  eletype = nullptr;
-  ele = filepos = filedel = nullptr;
+  filepos = filedel = nullptr;
   eleflag = posflag = padflag = 0;
-  delflag = specieslistflag = masslimitflag = 0;
+  delflag = NONE;
+  specieslistflag = masslimitflag = 0;
+  deljson_init = 0;
+  delete_Nlimit = delete_Nsteps = 0;
 
   singlepos_opened = multipos_opened = del_opened = 0;
   multipos = 0;
