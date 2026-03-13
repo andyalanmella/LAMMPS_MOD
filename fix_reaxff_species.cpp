@@ -152,13 +152,11 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
   setupflag = 0;
 
   // set default bond order cutoff
-  int itype, jtype;
-  double bo_cut;
-  bg_cut = 0.30;
+  double bo_cut = 0.30;
   int np1 = ntypes + 1;
   memory->create(BOCut, np1, np1, "reaxff/species:BOCut");
   for (int i = 1; i < np1; i++)
-    for (int j = 1; j < np1; j++) BOCut[i][j] = bg_cut;
+    for (int j = 1; j < np1; j++) BOCut[i][j] = bo_cut;
 
   // optional args
   eletype = nullptr;
