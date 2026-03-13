@@ -100,9 +100,9 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
 
   comm_forward = 4;
 
-  if (nevery <= 0) error->all(FLERR, "Invalid fix reaxff/species nevery value {}", nevery);
-  if (nrepeat <= 0) error->all(FLERR, "Invalid fix reaxff/species nrepeat value {}", nrepeat);
-  if (nfreq <= 0) error->all(FLERR, "Invalid fix reaxff/species nfreq value {}", nfreq);
+  if (nevery <= 0) error->all(FLERR, 3, "Invalid fix reaxff/species nevery value {}", nevery);
+  if (nrepeat <= 0) error->all(FLERR, 4, "Invalid fix reaxff/species nrepeat value {}", nrepeat);
+  if (nfreq <= 0) error->all(FLERR, 5, "Invalid fix reaxff/species nfreq value {}", nfreq);
   if ((nfreq % nevery) || (nrepeat * nevery > nfreq))
     error->all(FLERR, "Incompatible fix reaxff/species nevery/nrepeat/nfreq settings");
 
