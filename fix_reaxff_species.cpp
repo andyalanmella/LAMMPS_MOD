@@ -180,7 +180,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       utils::bounds(FLERR, arg[iarg + 2], 1, atom->ntypes, jlo, jhi, error);
       bo_cut = utils::numeric(FLERR, arg[iarg + 3], false, lmp);
       if ((bo_cut > 1.0) || (bo_cut < 0.0))
-        error->all(FLERR, "Fix reaxff/species invalid cutoff value: {}", bo_cut);
+        error->all(FLERR, iarg + 3, "Fix reaxff/species invalid cutoff value: {}", bo_cut);
 
       BOCut[itype][jtype] = bo_cut;
       BOCut[jtype][itype] = bo_cut;
