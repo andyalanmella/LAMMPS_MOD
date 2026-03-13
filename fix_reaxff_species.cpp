@@ -182,8 +182,12 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       if ((bo_cut > 1.0) || (bo_cut < 0.0))
         error->all(FLERR, iarg + 3, "Fix reaxff/species invalid cutoff value: {}", bo_cut);
 
-      BOCut[itype][jtype] = bo_cut;
-      BOCut[jtype][itype] = bo_cut;
+      for (int i = ilo; i <= ihi; ++i) {
+        for (int j = MAX(jlo, i); j <= jhi; ++j) {
+          BOCut[i][j] = bo_cut;
+          BOCut[j][i] = bo_cut;
+        }
+      }
       iarg += 4;
 
       // modify element type names
