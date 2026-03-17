@@ -318,9 +318,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
 
 FixReaxFFSpecies::~FixReaxFFSpecies()
 {
-  memory->destroy(ele);
   memory->destroy(BOCut);
-  memory->destroy(clusterID);
   memory->destroy(x0);
 
   memory->destroy(nd);
@@ -329,9 +327,9 @@ FixReaxFFSpecies::~FixReaxFFSpecies()
   memory->destroy(Mol2Spec);
   memory->destroy(MolType);
   memory->destroy(MolName);
+  memory->destroy(delete_Tcount);
 
   delete[] filepos;
-  delete[] filedel;
 
   if (comm->me == 0) {
     if (compressed)
@@ -339,12 +337,14 @@ FixReaxFFSpecies::~FixReaxFFSpecies()
     else
       fclose(fp);
     if (posflag && multipos_opened) fclose(pos);
+    if (delflag == JSON) fprintf(fdel, "        }\n    ]\n}");
     if (fdel) fclose(fdel);
   }
 
   try {
     modify->delete_compute(fmt::format("SPECATOM_{}", id));
     modify->delete_fix(fmt::format("SPECBOND_{}", id));
+    modify->delete_fix(fmt::format("clusterID_{}", id));
   } catch (std::exception &) {
   }
 }
