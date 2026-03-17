@@ -195,25 +195,20 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       if (iarg + ntypes + 1 > narg)
         utils::missing_cmd_args(FLERR, "fix reaxff/species element", error);
 
-      eletype = (char **) malloc(ntypes * sizeof(char *));
-      int len;
-      for (int i = 0; i < ntypes; i++) {
-        len = strlen(arg[iarg + 1 + i]) + 1;
-        eletype[i] = (char *) malloc(len * sizeof(char));
-        strcpy(eletype[i], arg[iarg + 1 + i]);
-      }
-      eleflag = 1;
+      for (int i = 0; i < ntypes; i++) eletype[i] = arg[iarg + 1 + i];
+      GetUniqueElements();
       iarg += ntypes + 1;
 
       // delete species
     } else if (strcmp(arg[iarg], "delete") == 0) {
-      delflag = 1;
-      delete[] filedel;
-      filedel = utils::strdup(arg[iarg + 1]);
+      filedel = arg[iarg + 1];
+      if (utils::strmatch(filedel, "\\.json$")) delflag = JSON;
+      else delflag = NATIVE;
       if (comm->me == 0) {
-        fdel = fopen(filedel, "w");
+        if (fdel) fclose(fdel);
+        fdel = fopen(filedel.c_str(), "w");
         if (!fdel)
-          error->one(FLERR, "Cannot open fix reaxff/species delete file {}: {}", filedel,
+          error->one(FLERR, iarg + 1, "Cannot open fix reaxff/species delete file {}: {}", filedel,
                      utils::getsyserror());
       }
       del_opened = 1;
