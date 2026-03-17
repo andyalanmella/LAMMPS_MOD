@@ -391,9 +391,6 @@ void FixReaxFFSpecies::init()
 
   reaxff->fixspecies_flag = 1;
 
-  // reset next output timestep if not yet set or timestep has been reset
-  if (nvalid != update->ntimestep) nvalid = update->ntimestep + nfreq;
-
   if (!setupflag) {
     // create a compute to store properties
     modify->add_compute(fmt::format("SPECATOM_{} all SPEC/ATOM q x y z vx vy vz abo01 abo02 "
@@ -406,7 +403,33 @@ void FixReaxFFSpecies::init()
     auto fixcmd = fmt::format("SPECBOND_{} all ave/atom {} {} {}", id, nevery, nrepeat, nfreq);
     for (int i = 1; i < 32; ++i) fixcmd += fmt::format(" c_SPECATOM_{}[{}]", id, i);
     f_SPECBOND = dynamic_cast<FixAveAtom *>(modify->add_fix(fixcmd));
+
+    // create a fix to point to fix_property_atom for storing clusterID
+    clusterID_propname = fmt::format("clusterID_propname_{}", id);
+    fixcmd = fmt::format("clusterID_{} all property/atom d_{} ghost yes", id, clusterID_propname);
+    f_clusterID = dynamic_cast<FixPropertyAtom *>(modify->add_fix(fixcmd));
+
+    // per-atom property for clusterID
+    int flag,cols;
+    int index1 = atom->find_custom(clusterID_propname.c_str(),flag,cols);
+    clusterID = atom->dvector[index1];
+    vector_atom = clusterID;
+
+    int ntmp = atom->nmax;
+    memory->create(x0, ntmp, "reaxff/species:x0");
+
     setupflag = 1;
+  }
+
+  // check for valid variable name for delete Nlimit keyword
+  if (delete_Nsteps > 0 && delete_Nlimit_varid > -1) {
+    delete_Nlimit_varid = input->variable->find(delete_Nlimit_varname.c_str());
+    if (delete_Nlimit_varid < 0)
+      error->all(FLERR, Error::NOLASTLINE, "Fix reaxff/species: Variable name {} does not exist",
+                 delete_Nlimit_varname);
+    if (!input->variable->equalstyle(delete_Nlimit_varid))
+      error->all(FLERR, Error::NOLASTLINE, "Fix reaxff/species: Variable {} is not equal-style",
+                 delete_Nlimit_varname);
   }
 }
 
