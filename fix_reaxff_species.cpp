@@ -382,11 +382,12 @@ void FixReaxFFSpecies::setup(int /*vflag*/)
 void FixReaxFFSpecies::init()
 {
   if (atom->tag_enable == 0)
-    error->all(FLERR, "Cannot use fix reaxff/species unless atoms have IDs");
+    error->all(FLERR, Error::NOLASTLINE, "Cannot use fix reaxff/species unless atoms have IDs");
 
   reaxff = dynamic_cast<PairReaxFF *>(force->pair_match("^reax..", 0));
   if (reaxff == nullptr)
-    error->all(FLERR, "Cannot use fix reaxff/species without a reaxff pair_style");
+    error->all(FLERR, Error::NOLASTLINE,
+               "Cannot use fix reaxff/species without a reaxff pair_style");
 
   reaxff->fixspecies_flag = 1;
 
