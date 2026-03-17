@@ -760,10 +760,54 @@ int FixReaxFFSpecies::CheckExistence(int id, int nutypes)
     }
     if (flag == 0) return i;
   }
-  for (i = 0; i < nutypes; i++) MolType[ntypes * Nmoltype + i] = MolName[nutypes * id + i];
+  for (i = 0; i < nutypes; i++) MolType[nutypes * Nmoltype + i] = MolName[nutypes * id + i];
 
   Nmoltype++;
   return Nmoltype - 1;
+}
+
+/* ---------------------------------------------------------------------- */
+
+void FixReaxFFSpecies::GetUniqueElements()
+{
+  eleflag = 1;
+
+  // get unique 'element' labels
+
+  nutypes = 0;
+  int skipflag;
+  for (int i = 0; i < ntypes; i++) {
+    skipflag = 0;
+    for (int j = 0; j < nutypes; j++)
+      if (eletype[i] == ueletype[j]) {
+        skipflag = 1;
+        break;
+      }
+    if (skipflag) continue;
+    ueletype[nutypes++] = eletype[i];
+  }
+
+  // reorder CHON, if necessary
+
+  int incr = 0;
+  std::vector<std::string> CHON = {"C", "H", "O", "N"};
+  for (auto it = CHON.begin(); it != CHON.end(); ++it)
+    for (int j = incr; j < nutypes; j++) {
+      if (ueletype[j] == *it) {
+        ueletype.erase(ueletype.begin() + j);
+        ueletype.insert(ueletype.begin() + incr++, *it);
+        break;
+      }
+    }
+
+  // map user input to unique list
+
+  for (int i = 0; i < ntypes; i++)
+    for (int j = 0; j < nutypes; j++)
+      if (eletype[i] == ueletype[j]) {
+        ele2uele[i] = j;
+        break;
+      }
 }
 
 /* ---------------------------------------------------------------------- */
