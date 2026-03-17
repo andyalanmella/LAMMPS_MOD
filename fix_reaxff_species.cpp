@@ -455,20 +455,28 @@ void FixReaxFFSpecies::Output_ReaxFF_Bonds(bigint ntimestep, FILE * /*fp*/)
 {
   int Nmole, Nspec;
 
+  // per-atom property for clusterID
+  int flag,cols;
+  int index1 = atom->find_custom(clusterID_propname.c_str(),flag,cols);
+  clusterID = atom->dvector[index1];
+  vector_atom = clusterID;
+
   // point to fix_ave_atom
   f_SPECBOND->end_of_step();
 
-  if (ntimestep != nvalid) return;
+  if (ntimestep != nvalid && nvalid != -1) {
+    // push back delete_Tcount on every step
+    if (delete_Nsteps > 0)
+      for (int i = delete_Nsteps - 1; i > 0; i--) delete_Tcount[i] = delete_Tcount[i - 1];
+    return;
+  }
 
   nlocal = atom->nlocal;
 
   if (atom->nmax > nmax) {
     nmax = atom->nmax;
     memory->destroy(x0);
-    memory->destroy(clusterID);
     memory->create(x0, nmax, "reaxff/species:x0");
-    memory->create(clusterID, nmax, "reaxff/species:clusterID");
-    vector_atom = clusterID;
   }
 
   for (int i = 0; i < nmax; i++) { x0[i].x = x0[i].y = x0[i].z = 0.0; }
@@ -489,9 +497,14 @@ void FixReaxFFSpecies::Output_ReaxFF_Bonds(bigint ntimestep, FILE * /*fp*/)
     if (comm->me == 0) fflush(pos);
   }
 
-  if (delflag) DeleteSpecies(Nmole, Nspec);
+  if (delflag != NONE && nvalid != -1) {
+    DeleteSpecies(Nmole, Nspec);
 
-  nvalid += nfreq;
+    // reset molecule ID to index from 1
+    SortMolecule(Nmole);
+  }
+
+  nvalid = ntimestep + nfreq;
 }
 
 /* ---------------------------------------------------------------------- */
