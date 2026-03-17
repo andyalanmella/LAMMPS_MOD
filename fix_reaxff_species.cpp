@@ -362,8 +362,17 @@ int FixReaxFFSpecies::setmask()
 
 void FixReaxFFSpecies::setup(int /*vflag*/)
 {
+  if (atom->natoms > MAXSMALLINT)
+    error->all(FLERR, Error::NOLASTLINE, "Too many atoms for fix {}", style);
+
   ntotal = static_cast<int>(atom->natoms);
-  if (Name == nullptr) memory->create(Name, ntypes, "reaxff/species:Name");
+
+  if (!eleflag) {
+    for (int i = 0; i < ntypes; i++) eletype[i] = reaxff->eletype[i + 1];
+    GetUniqueElements();
+  }
+  memory->destroy(Name);
+  memory->create(Name, nutypes, "reaxff/species:Name");
 
   post_integrate();
 }
