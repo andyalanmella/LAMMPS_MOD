@@ -236,10 +236,42 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
           fflush(fdel);
         }
         iarg += ndelspec + 4;
-
       } else
-        error->all(FLERR, "Unknown fix reaxff/species delete option: {}", arg[iarg]);
+        error->all(FLERR, iarg, "Unknown fix reaxff/species delete option: {}", arg[iarg]);
+      // rate limit when deleting molecules
 
+      if (delflag == JSON) {
+        if (comm->me == 0) {
+          // header for 'delete' keyword JSON output
+          fprintf(fdel, "{\n");
+          fprintf(fdel, "    \"application\": \"LAMMPS\",\n");
+          fprintf(fdel, "    \"units\": \"%s\",\n", update->unit_style);
+          fprintf(fdel, "    \"format\": \"dump\",\n");
+          fprintf(fdel, "    \"style\": \"molecules\",\n");
+          fprintf(fdel, "    \"revision\": 1,\n");
+          fprintf(fdel, "    \"title\": \"fix reaxff/species: delete keyword\",\n");
+          fprintf(fdel, "    \"timesteps\": [\n");
+          fflush(fdel);
+        }
+      }
+
+    } else if (strcmp(arg[iarg], "delete_rate_limit") == 0) {
+      if (iarg + 3 > narg)
+        utils::missing_cmd_args(FLERR, "fix reaxff/species delete_rate_limit", error);
+      delete_Nlimit_varid = -1;
+      if (strncmp(arg[iarg + 1], "v_", 2) == 0) {
+        delete_Nlimit_varname = &arg[iarg + 1][2];
+        delete_Nlimit_varid = input->variable->find(delete_Nlimit_varname.c_str());
+        if (delete_Nlimit_varid < 0)
+          error->all(FLERR, iarg + 1, "Fix reaxff/species: Variable name {} does not exist",
+                     delete_Nlimit_varname);
+        if (!input->variable->equalstyle(delete_Nlimit_varid))
+          error->all(FLERR, iarg + 1, "Fix reaxff/species: Variable {} is not equal-style",
+                     delete_Nlimit_varname);
+      } else
+        delete_Nlimit = utils::inumeric(FLERR, arg[iarg + 1], false, lmp);
+      delete_Nsteps = utils::inumeric(FLERR, arg[iarg + 2], false, lmp);
+      iarg += 3;
       // position of molecules
     } else if (strcmp(arg[iarg], "position") == 0) {
       if (iarg + 3 > narg) utils::missing_cmd_args(FLERR, "fix reaxff/species position", error);
