@@ -229,7 +229,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
         del_species.resize(ndelspec);
         for (int i = 0; i < ndelspec; i++) del_species[i] = arg[iarg + 4 + i];
 
-        if (comm->me == 0) {
+        if (comm->me == 0 && delflag == NATIVE) {
           fprintf(fdel, "Timestep");
           for (int i = 0; i < ndelspec; i++) fprintf(fdel, "\t%s", del_species[i].c_str());
           fprintf(fdel, "\n");
