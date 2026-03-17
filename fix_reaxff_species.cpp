@@ -817,31 +817,28 @@ void FixReaxFFSpecies::WriteFormulas(int Nmole, int Nspec)
   int i, j, itemp;
   bigint ntimestep = update->ntimestep;
 
-  fprintf(fp, "# Timestep     No_Moles     No_Specs     ");
+  fprintf(fp, "#  Timestep    No_Moles    No_Specs");
 
   Nmoltype = 0;
 
-  for (i = 0; i < Nspec; i++) nd[i] = CheckExistence(i, ntypes);
+  for (i = 0; i < Nspec; i++) nd[i] = CheckExistence(i, nutypes);
 
   for (i = 0; i < Nmoltype; i++) {
+    std::string molname;
     for (j = 0; j < ntypes; j++) {
       itemp = MolType[ntypes * i + j];
       if (itemp != 0) {
-        if (eletype)
-          fprintf(fp, "%s", eletype[j]);
-        else
-          fprintf(fp, "%c", ele[j]);
-        if (itemp != 1) fprintf(fp, "%d", itemp);
+        molname += ueletype[j];
+        if (itemp != 1) molname += std::to_string(itemp);
       }
     }
-    fputs("\t", fp);
+     utils::print(fp, " {:>11}", molname);
   }
   fputs("\n", fp);
 
-  fmt::print(fp, "{} {:11} {:11}\t", ntimestep, Nmole, Nspec);
-
-  for (i = 0; i < Nmoltype; i++) fprintf(fp, " %d\t", NMol[i]);
-  fprintf(fp, "\n");
+  utils::print(fp, "{:>11} {:>11} {:>11}", ntimestep, Nmole, Nspec);
+  for (i = 0; i < Nmoltype; i++) utils::print(fp, " {:>11}", NMol[i]);
+  fputs("\n", fp);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -852,8 +849,8 @@ void FixReaxFFSpecies::OpenPos()
     auto filecurrent = utils::star_subst(filepos, update->ntimestep, padflag);
     pos = fopen(filecurrent.c_str(), "w");
     if (pos == nullptr)
-      error->one(FLERR, "Cannot open fix reaxff/species position file {}: {}", filecurrent,
-                 utils::getsyserror());
+      error->one(FLERR, Error::NOLASTLINE, "Cannot open fix reaxff/species position file {}: {}",
+                 filecurrent, utils::getsyserror());
   } else
     pos = nullptr;
   multipos_opened = 1;
@@ -867,7 +864,8 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
   int count, count_tmp, m, n, k;
   int *Nameall;
   int *mask = atom->mask;
-  double avq, avq_tmp, avx[3], avx_tmp, box[3], halfbox[3];
+  double *rmass = atom->rmass;
+  double totq, totq_tmp, com[3], com_tmp, thism, totm, box[3], halfbox[3];
   double **spec_atom = f_SPECBOND->array_atom;
 
   if (multipos) OpenPos();
@@ -879,7 +877,7 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
   for (int j = 0; j < 3; j++) halfbox[j] = box[j] / 2;
 
   if (comm->me == 0) {
-    fmt::print(pos,
+     utils::print(pos,
                "Timestep {} NMole {}  NSpec {}  xlo {:f}  "
                "xhi {:f}  ylo {:f}  yhi {:f}  zlo {:f}  zhi {:f}\n",
                update->ntimestep, Nmole, Nspec, domain->boxlo[0], domain->boxhi[0],
@@ -889,52 +887,60 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
   }
 
   Nameall = nullptr;
-  memory->create(Nameall, ntypes, "reaxff/species:Nameall");
+  memory->create(Nameall, nutypes, "reaxff/species:Nameall");
 
   for (m = 1; m <= Nmole; m++) {
 
     count = 0;
-    avq = 0.0;
-    for (n = 0; n < 3; n++) avx[n] = 0.0;
-    for (n = 0; n < ntypes; n++) Name[n] = 0;
+    totq = 0.0;
+    totm = 0.0;
+    for (n = 0; n < 3; n++) com[n] = 0.0;
+    for (n = 0; n < nutypes; n++) Name[n] = 0;
 
     for (i = 0; i < nlocal; i++) {
       if (!(mask[i] & groupbit)) continue;
-      cid = nint(clusterID[i]);
+      cid = std::lround(clusterID[i]);
       if (cid == m) {
-        itype = atom->type[i] - 1;
+        itype = ele2uele[atom->type[i] - 1];
         Name[itype]++;
         count++;
-        avq += spec_atom[i][0];
+        totq += spec_atom[i][0];
         if ((x0[i].x - spec_atom[i][1]) > halfbox[0]) spec_atom[i][1] += box[0];
         if ((spec_atom[i][1] - x0[i].x) > halfbox[0]) spec_atom[i][1] -= box[0];
         if ((x0[i].y - spec_atom[i][2]) > halfbox[1]) spec_atom[i][2] += box[1];
         if ((spec_atom[i][2] - x0[i].y) > halfbox[1]) spec_atom[i][2] -= box[1];
         if ((x0[i].z - spec_atom[i][3]) > halfbox[2]) spec_atom[i][3] += box[2];
         if ((spec_atom[i][3] - x0[i].z) > halfbox[2]) spec_atom[i][3] -= box[2];
-        for (n = 0; n < 3; n++) avx[n] += spec_atom[i][n + 1];
+        if (rmass) thism = rmass[i];
+        else thism = atom->mass[atom->type[i]];
+        for (n = 0; n < 3; n++) com[n] += spec_atom[i][n+1]*thism;
+        totm += thism;
       }
     }
 
-    avq_tmp = 0.0;
-    MPI_Allreduce(&avq, &avq_tmp, 1, MPI_DOUBLE, MPI_SUM, world);
-    avq = avq_tmp;
+    totq_tmp = 0.0;
+    MPI_Allreduce(&totq, &totq_tmp, 1, MPI_DOUBLE, MPI_SUM, world);
+    totq = totq_tmp;
 
     for (n = 0; n < 3; n++) {
-      avx_tmp = 0.0;
-      MPI_Reduce(&avx[n], &avx_tmp, 1, MPI_DOUBLE, MPI_SUM, 0, world);
-      avx[n] = avx_tmp;
+      com_tmp = 0.0;
+      MPI_Reduce(&com[n], &com_tmp, 1, MPI_DOUBLE, MPI_SUM, 0, world);
+      com[n] = com_tmp;
     }
 
     MPI_Reduce(&count, &count_tmp, 1, MPI_INT, MPI_SUM, 0, world);
     count = count_tmp;
 
-    MPI_Reduce(Name, Nameall, ntypes, MPI_INT, MPI_SUM, 0, world);
-    for (n = 0; n < ntypes; n++) Name[n] = Nameall[n];
+    com_tmp = 0.0;
+    MPI_Reduce(&totm, &com_tmp, 1, MPI_DOUBLE, MPI_SUM, 0, world);
+    totm = com_tmp;
+   
+    MPI_Reduce(Name, Nameall, nutypes, MPI_INT, MPI_SUM, 0, world);
+    for (n = 0; n < nutypes; n++) Name[n] = Nameall[n];
 
     if (comm->me == 0) {
       fprintf(pos, "%d\t%d\t", m, count);
-      for (n = 0; n < ntypes; n++) {
+      for (n = 0; n < nutypes; n++) {
         if (Name[n] != 0) {
           if (eletype)
             fprintf(pos, "%s", eletype[n]);
