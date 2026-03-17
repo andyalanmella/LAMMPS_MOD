@@ -610,8 +610,8 @@ void FixReaxFFSpecies::SortMolecule(int &Nmole)
   for (n = 0; n < nlocal; n++) {
     if (!(mask[n] & groupbit)) continue;
     if (clusterID[n] == 0.0) flag = 1;
-    lo = MIN(lo, nint(clusterID[n]));
-    hi = MAX(hi, nint(clusterID[n]));
+    lo = MIN(lo, std::lround(clusterID[n]));
+    hi = MAX(hi, std::lround(clusterID[n]));
   }
   int flagall;
   MPI_Allreduce(&lo, &idlo, 1, MPI_INT, MPI_MIN, world);
@@ -636,7 +636,7 @@ void FixReaxFFSpecies::SortMolecule(int &Nmole)
 
   for (n = 0; n < nlocal; n++) {
     if (!(mask[n] & groupbit)) continue;
-    molmap[nint(clusterID[n]) - idlo] = 1;
+    molmap[std::lround(clusterID[n]) - idlo] = 1;
   }
 
   int *molmapall;
@@ -655,8 +655,8 @@ void FixReaxFFSpecies::SortMolecule(int &Nmole)
   flag = 0;
   for (n = 0; n < nlocal; n++) {
     if (mask[n] & groupbit) continue;
-    if (nint(clusterID[n]) < idlo || nint(clusterID[n]) > idhi) continue;
-    if (molmap[nint(clusterID[n]) - idlo] >= 0) flag = 1;
+    if (std::lround(clusterID[n]) < idlo || std::lround(clusterID[n]) > idhi) continue;
+    if (molmap[std::lround(clusterID[n]) - idlo] >= 0) flag = 1;
   }
 
   MPI_Allreduce(&flag, &flagall, 1, MPI_INT, MPI_SUM, world);
@@ -664,7 +664,7 @@ void FixReaxFFSpecies::SortMolecule(int &Nmole)
 
   for (n = 0; n < nlocal; n++) {
     if (!(mask[n] & groupbit)) continue;
-    clusterID[n] = molmap[nint(clusterID[n]) - idlo] + 1;
+    clusterID[n] = molmap[std::lround(clusterID[n]) - idlo] + 1;
   }
 
   memory->destroy(molmap);
@@ -683,14 +683,14 @@ void FixReaxFFSpecies::FindSpecies(int Nmole, int &Nspec)
 
   memory->destroy(MolName);
   MolName = nullptr;
-  memory->create(MolName, Nmole * (ntypes + 1), "reaxff/species:MolName");
+  memory->create(MolName, Nmole * (nutypes + 1), "reaxff/species:MolName");
 
   memory->destroy(NMol);
   NMol = nullptr;
   memory->create(NMol, Nmole, "reaxff/species:NMol");
   for (m = 0; m < Nmole; m++) NMol[m] = 1;
 
-  memory->create(Nameall, ntypes, "reaxff/species:Nameall");
+  memory->create(Nameall, nutypes, "reaxff/species:Nameall");
   memory->create(NMolall, Nmole, "reaxff/species:NMolall");
 
   memory->destroy(Mol2Spec);
@@ -699,12 +699,12 @@ void FixReaxFFSpecies::FindSpecies(int Nmole, int &Nspec)
   for (m = 0; m < Nmole; m++) Mol2Spec[m] = -1;
 
   for (m = 1, Nspec = 0; m <= Nmole; m++) {
-    for (n = 0; n < ntypes; n++) Name[n] = 0;
+    for (n = 0; n < nutypes; n++) Name[n] = 0;
     for (n = 0, flag_mol = 0; n < nlocal; n++) {
       if (!(mask[n] & groupbit)) continue;
-      cid = nint(clusterID[n]);
+      cid = std::lround(clusterID[n]);
       if (cid == m) {
-        itype = atom->type[n] - 1;
+        itype = ele2uele[atom->type[n] - 1];
         Name[itype]++;
         flag_mol = 1;
       }
@@ -712,15 +712,15 @@ void FixReaxFFSpecies::FindSpecies(int Nmole, int &Nspec)
     MPI_Allreduce(&flag_mol, &flag_tmp, 1, MPI_INT, MPI_MAX, world);
     flag_mol = flag_tmp;
 
-    MPI_Allreduce(Name, Nameall, ntypes, MPI_INT, MPI_SUM, world);
-    for (n = 0; n < ntypes; n++) Name[n] = Nameall[n];
+    MPI_Allreduce(Name, Nameall, nutypes, MPI_INT, MPI_SUM, world);
+    for (n = 0; n < nutypes; n++) Name[n] = Nameall[n];
 
     if (flag_mol == 1) {
       flag_identity = 1;
       for (k = 0; k < Nspec; k++) {
         flag_spec = 0;
-        for (l = 0; l < ntypes; l++)
-          if (MolName[ntypes * k + l] != Name[l]) flag_spec = 1;
+        for (l = 0; l < nutypes; l++)
+          if (MolName[nutypes * k + l] != Name[l]) flag_spec = 1;
         if (flag_spec == 0) {
           NMol[k]++;
           Mol2Spec[m - 1] = k;
@@ -728,7 +728,7 @@ void FixReaxFFSpecies::FindSpecies(int Nmole, int &Nspec)
         flag_identity *= flag_spec;
       }
       if (Nspec == 0 || flag_identity == 1) {
-        for (l = 0; l < ntypes; l++) MolName[ntypes * Nspec + l] = Name[l];
+        for (l = 0; l < nutypes; l++) MolName[nutypes * Nspec + l] = Name[l];
         Mol2Spec[m - 1] = Nspec;
         Nspec++;
       }
@@ -743,24 +743,24 @@ void FixReaxFFSpecies::FindSpecies(int Nmole, int &Nspec)
 
   memory->destroy(MolType);
   MolType = nullptr;
-  memory->create(MolType, Nspec * (ntypes + 2), "reaxff/species:MolType");
+  memory->create(MolType, Nspec * (nutypes + 2), "reaxff/species:MolType");
 }
 
 /* ---------------------------------------------------------------------- */
 
-int FixReaxFFSpecies::CheckExistence(int id, int ntypes)
+int FixReaxFFSpecies::CheckExistence(int id, int nutypes)
 {
   int i, j, molid, flag;
 
   for (i = 0; i < Nmoltype; i++) {
     flag = 0;
-    for (j = 0; j < ntypes; j++) {
-      molid = MolType[ntypes * i + j];
-      if (molid != MolName[ntypes * id + j]) flag = 1;
+    for (j = 0; j < nutypes; j++) {
+      molid = MolType[nutypes * i + j];
+      if (molid != MolName[nutypes * id + j]) flag = 1;
     }
     if (flag == 0) return i;
   }
-  for (i = 0; i < ntypes; i++) MolType[ntypes * Nmoltype + i] = MolName[ntypes * id + i];
+  for (i = 0; i < nutypes; i++) MolType[ntypes * Nmoltype + i] = MolName[nutypes * id + i];
 
   Nmoltype++;
   return Nmoltype - 1;
