@@ -278,7 +278,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       posflag = 1;
       posfreq = utils::inumeric(FLERR, arg[iarg + 1], false, lmp);
       if (posfreq < nfreq || (posfreq % nfreq != 0))
-        error->all(FLERR, iarg + 1, "Incompatible fix reaxff/species postion frequency {}", posfreq);
+        error->all(FLERR, iarg + 1, "Incompatible fix reaxff/species position frequency {}", posfreq);
 
       filepos = new char[255];
       strcpy(filepos, arg[iarg + 2]);
@@ -296,19 +296,19 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       }
       iarg += 3;
     } else
-      error->all(FLERR, "Unknown fix reaxff/species keyword: {}", arg[iarg]);
+      error->all(FLERR, iarg, "Unknown fix reaxff/species keyword: {}", arg[iarg]);
   }
 
-  if (!eleflag) {
-    memory->create(ele, ntypes + 1, "reaxff/species:ele");
-    ele[0] = 'C';
-    if (ntypes > 1) ele[1] = 'H';
-    if (ntypes > 2) ele[2] = 'O';
-    if (ntypes > 3) ele[3] = 'N';
-  }
-
-  if (delflag && specieslistflag && masslimitflag)
+  if (delflag != NONE && specieslistflag && masslimitflag)
     error->all(FLERR, "Incompatible combination fix reaxff/species command options");
+
+  if (delete_Nsteps > 0) {
+    if (lmp->citeme) lmp->citeme->add(cite_reaxff_species_delete);
+    memory->create(delete_Tcount, delete_Nsteps, "reaxff/species:delete_Tcount");
+
+    for (int i = 0; i < delete_Nsteps; i++) delete_Tcount[i] = -1;
+    delete_Tcount[0] = 0;
+  }
 
   vector_nmole = 0;
   vector_nspec = 0;
