@@ -278,7 +278,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
       posflag = 1;
       posfreq = utils::inumeric(FLERR, arg[iarg + 1], false, lmp);
       if (posfreq < nfreq || (posfreq % nfreq != 0))
-        error->all(FLERR, "Incompatible fix reaxff/species postion frequency {}", posfreq);
+        error->all(FLERR, iarg + 1, "Incompatible fix reaxff/species postion frequency {}", posfreq);
 
       filepos = new char[255];
       strcpy(filepos, arg[iarg + 2]);
@@ -288,7 +288,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
         if (comm->me == 0) {
           pos = fopen(filepos, "w");
           if (pos == nullptr)
-            error->one(FLERR, "Cannot open fix reaxff/species position file: {}",
+            error->one(FLERR, iarg + 2, "Cannot open fix reaxff/species position file: {}",
                        utils::getsyserror());
         }
         singlepos_opened = 1;
