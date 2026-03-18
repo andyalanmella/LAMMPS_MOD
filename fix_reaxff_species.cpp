@@ -1002,7 +1002,7 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
   for (i = 0; i < nlocal; i++) mark[i] = 0;
 
   Nameall = nullptr;
-  memory->create(Nameall, ntypes, "reaxff/species:Nameall");
+  memory->create(Nameall, nutypes, "reaxff/species:Nameall");
 
   int ndelcomm;
   if (masslimitflag)
@@ -1018,37 +1018,49 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
   int *marklist;
   memory->create(marklist, nlocal, "reaxff/species:marklist");
 
-  for (m = 1; m <= Nmole; m++) {
+  std::random_device rnd;
+  std::minstd_rand park_rng(rnd());
+  int *molrange;
+  memory->create(molrange, Nmole, "reaxff/species:molrange");
+  for (m = 0; m < Nmole; m++) molrange[m] = m + 1;
+  if (delete_Nsteps > 0) {
+    // shuffle index when using rate_limit, in case order is biased
+    if (comm->me == 0) std::shuffle(&molrange[0], &molrange[Nmole], park_rng);
+    MPI_Bcast(&molrange[0], Nmole, MPI_INT, 0, world);
+  }
+
+  int this_delete_Tcount = 0;
+  for (int mm = 0; mm < Nmole; mm++) {
+    if (this_delete_Tcount == headroom) break;
+    m = molrange[mm];
     localmass = totalmass = count = nmarklist = 0;
-    for (n = 0; n < ntypes; n++) Name[n] = 0;
+    for (n = 0; n < nutypes; n++) Name[n] = 0;
 
     for (i = 0; i < nlocal; i++) {
       if (!(mask[i] & groupbit)) continue;
-      cid = nint(clusterID[i]);
+      cid = std::lround(clusterID[i]);
       if (cid == m) {
-        itype = atom->type[i] - 1;
+        itype = ele2uele[type[i] - 1];
         Name[itype]++;
         count++;
         marklist[nmarklist++] = i;
-        localmass += atom->mass[atom->type[i]];
+        if (rmass) localmass += rmass[i];
+        else localmass += mass[type[i]];
       }
     }
 
     MPI_Allreduce(&count, &count_tmp, 1, MPI_INT, MPI_SUM, world);
     count = count_tmp;
 
-    MPI_Allreduce(Name, Nameall, ntypes, MPI_INT, MPI_SUM, world);
-    for (n = 0; n < ntypes; n++) Name[n] = Nameall[n];
+    MPI_Allreduce(Name, Nameall, nutypes, MPI_INT, MPI_SUM, world);
+    for (n = 0; n < nutypes; n++) Name[n] = Nameall[n];
 
     MPI_Allreduce(&localmass, &totalmass, 1, MPI_DOUBLE, MPI_SUM, world);
 
     species_str = "";
-    for (j = 0; j < ntypes; j++) {
+    for (j = 0; j < nutypes; j++) {
       if (Name[j] != 0) {
-        if (eletype)
-          species_str += eletype[j];
-        else
-          species_str += ele[j];
+        species_str += ueletype[j];
         if (Name[j] != 1) species_str += fmt::format("{}", Name[j]);
       }
     }
