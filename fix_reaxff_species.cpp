@@ -825,14 +825,14 @@ void FixReaxFFSpecies::WriteFormulas(int Nmole, int Nspec)
 
   for (i = 0; i < Nmoltype; i++) {
     std::string molname;
-    for (j = 0; j < ntypes; j++) {
+    for (j = 0; j < nutypes; j++) {
       itemp = MolType[ntypes * i + j];
       if (itemp != 0) {
         molname += ueletype[j];
         if (itemp != 1) molname += std::to_string(itemp);
       }
     }
-     utils::print(fp, " {:>11}", molname);
+    utils::print(fp, " {:>11}", molname);
   }
   fputs("\n", fp);
 
@@ -877,13 +877,13 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
   for (int j = 0; j < 3; j++) halfbox[j] = box[j] / 2;
 
   if (comm->me == 0) {
-     utils::print(pos,
+    utils::print(pos,
                "Timestep {} NMole {}  NSpec {}  xlo {:f}  "
                "xhi {:f}  ylo {:f}  yhi {:f}  zlo {:f}  zhi {:f}\n",
                update->ntimestep, Nmole, Nspec, domain->boxlo[0], domain->boxhi[0],
                domain->boxlo[1], domain->boxhi[1], domain->boxlo[2], domain->boxhi[2]);
 
-    fprintf(pos, "ID\tAtom_Count\tType\tAve_q\t\tCoM_x\t\tCoM_y\t\tCoM_z\n");
+    fprintf(pos, "ID\tAtom_Count\tType\tTot_q\t\tCoM_x\t\tCoM_y\t\tCoM_z\n");
   }
 
   Nameall = nullptr;
@@ -942,24 +942,20 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
       fprintf(pos, "%d\t%d\t", m, count);
       for (n = 0; n < nutypes; n++) {
         if (Name[n] != 0) {
-          if (eletype)
-            fprintf(pos, "%s", eletype[n]);
-          else
-            fprintf(pos, "%c", ele[n]);
+          fprintf(pos, "%s", ueletype[n].c_str());
           if (Name[n] != 1) fprintf(pos, "%d", Name[n]);
         }
       }
       if (count > 0) {
-        avq /= count;
         for (k = 0; k < 3; k++) {
-          avx[k] /= count;
-          if (avx[k] >= domain->boxhi[k]) avx[k] -= box[k];
-          if (avx[k] < domain->boxlo[k]) avx[k] += box[k];
+          com[k] /= totm;
+          if (com[k] >= domain->boxhi[k]) com[k] -= box[k];
+          if (com[k] < domain->boxlo[k]) com[k] += box[k];
 
-          avx[k] -= domain->boxlo[k];
-          avx[k] /= box[k];
+          com[k] -= domain->boxlo[k];
+          com[k] /= box[k];
         }
-        fprintf(pos, "\t%.8f \t%.8f \t%.8f \t%.8f", avq, avx[0], avx[1], avx[2]);
+        fprintf(pos, "\t%.8f \t%.8f \t%.8f \t%.8f", totq, com[0], com[1], com[2]);
       }
       fprintf(pos, "\n");
     }
