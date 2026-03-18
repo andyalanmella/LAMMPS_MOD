@@ -826,7 +826,7 @@ void FixReaxFFSpecies::WriteFormulas(int Nmole, int Nspec)
   for (i = 0; i < Nmoltype; i++) {
     std::string molname;
     for (j = 0; j < nutypes; j++) {
-      itemp = MolType[ntypes * i + j];
+      itemp = MolType[nutypes * i + j];
       if (itemp != 0) {
         molname += ueletype[j];
         if (itemp != 1) molname += std::to_string(itemp);
@@ -968,10 +968,30 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
 
 void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
 {
-  int i, j, m, n, itype, cid;
-  int ndel, ndelone, count, count_tmp;
+  int i, ndeletions;
+  int headroom = -1;
+  if (delete_Nsteps > 0) {
+    if (delete_Tcount[delete_Nsteps - 1] == -1) {
+      for (i = delete_Nsteps - 1; i > 0; i--) delete_Tcount[i] = delete_Tcount[i - 1];
+      return;
+    }
+    ndeletions = delete_Tcount[0] - delete_Tcount[delete_Nsteps - 1];
+    if (delete_Nlimit_varid > -1)
+      delete_Nlimit = (int) input->variable->compute_equal(delete_Nlimit_varid);
+    headroom = MAX(0, delete_Nlimit - ndeletions);
+    if (headroom == 0) {
+      for (i = delete_Nsteps - 1; i > 0; i--) delete_Tcount[i] = delete_Tcount[i - 1];
+      return;
+    }
+  }
+  
+  int j, m, n, itype, cid;
+  int count, count_tmp;
   int *Nameall;
   int *mask = atom->mask;
+  double *mass = atom->mass;
+  double *rmass = atom->rmass;
+  int *type = atom->type;
   double localmass, totalmass;
   std::string species_str;
 
