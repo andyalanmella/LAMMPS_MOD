@@ -69,8 +69,8 @@ enum { NONE, NATIVE, JSON }; // output file type
 FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
     Fix(lmp, narg, arg), Name(nullptr), MolName(nullptr), NMol(nullptr), nd(nullptr),
     MolType(nullptr), molmap(nullptr), mark(nullptr), Mol2Spec(nullptr), clusterID(nullptr),
-    x0(nullptr), BOCut(nullptr), fp(nullptr), pos(nullptr), fdel(nullptr), ele(nullptr),
-    eletype(nullptr), filepos(nullptr), filedel(nullptr)
+    x0(nullptr), BOCut(nullptr), fp(nullptr), pos(nullptr), fdel(nullptr), delete_Tcount(nullptr),
+    filepos(nullptr)
 {
   if (narg < 7) utils::missing_cmd_args(FLERR, "fix reaxff/species", error);
 
@@ -159,7 +159,7 @@ FixReaxFFSpecies::FixReaxFFSpecies(LAMMPS *lmp, int narg, char **arg) :
     for (int j = 1; j < np1; j++) BOCut[i][j] = bo_cut;
 
   // optional args
-  filepos = filedel = nullptr;
+  filepos = nullptr;
   eleflag = posflag = padflag = 0;
   delflag = NONE;
   specieslistflag = masslimitflag = 0;
@@ -1070,8 +1070,9 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
       // find corresponding moltype
 
       if (totalmass > massmin && totalmass < massmax) {
-        for (j = 0; j < nmarklist; j++) {
-          mark[marklist[j]] = 1;
+        this_delete_Tcount++;
+	for (j = 0; j < nmarklist; j++) {
+          mark[marklist[j]] = m;
           deletecount[Mol2Spec[m - 1]] += 1.0 / (double) count;
         }
       }
@@ -1079,6 +1080,7 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
       if (count > 0) {
         for (i = 0; i < ndelspec; i++) {
           if (del_species[i] == species_str) {
+            this_delete_Tcount++;
             for (j = 0; j < nmarklist; j++) {
               mark[marklist[j]] = 1;
               deletecount[i] += 1.0 / (double) count;
@@ -1090,11 +1092,80 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
     }
   }
 
+  if (comm->me == 0)
+    MPI_Reduce(MPI_IN_PLACE, deletecount, ndelcomm, MPI_DOUBLE, MPI_SUM, 0, world);
+  else
+    MPI_Reduce(deletecount, deletecount, ndelcomm, MPI_DOUBLE, MPI_SUM, 0, world);
+
+  int printflag = 0;
+  if (comm->me == 0)
+    for (int m = 0; m < ndelcomm; m++)
+      if (deletecount[m] > 0) { printflag = 1; break; }
+
+  MPI_Bcast(&printflag, 1, MPI_INT, 0, world);
+
+  if (printflag) {
+    if (delflag == NATIVE) {
+      if (comm->me == 0) {
+        if (masslimitflag) {
+          utils::print(fdel, "Timestep {}", update->ntimestep);
+          for (int m = 0; m < Nspec; m++) {
+            if (deletecount[m] > 0) {
+              fprintf(fdel, " %g ", deletecount[m]);
+              for (j = 0; j < nutypes; j++) {
+                int itemp = MolName[nutypes * m + j];
+                if (itemp != 0) {
+                  fprintf(fdel, "%s", ueletype[j].c_str());
+                  if (itemp != 1) fprintf(fdel, "%d", itemp);
+                }
+              }
+            }
+          }
+          fprintf(fdel, "\n");
+          fflush(fdel);
+        } else if (specieslistflag) {
+          utils::print(fdel, "{}", update->ntimestep);
+          for (i = 0; i < ndelspec; i++) { fprintf(fdel, "\t%g", deletecount[i]); }
+          fprintf(fdel, "\n");
+          fflush(fdel);
+        }
+      }
+    } else if (delflag == JSON) {
+      std::string indent;
+      int json_level = 2, tab = 4;
+
+      if (comm->me == 0) {
+        indent.resize(json_level*tab, ' ');
+        if (deljson_init > 0) {
+          fprintf(fdel, "%s},\n%s{\n", indent.c_str(), indent.c_str());
+        } else {
+          fprintf(fdel, "%s{\n", indent.c_str());
+          deljson_init = 1;
+        }
+
+        indent.resize(++json_level*tab, ' ');
+        utils::print(fdel, "{}\"timestep\": {},\n", indent, update->ntimestep);
+        utils::print(fdel, "{}\"molecules\": [\n", indent);
+
+        indent.resize(++json_level*tab, ' ');
+      }
+
+      output->write_molecule_json(fdel, json_level, deljson_init, mark, nullptr);
+      if (deljson_init == 1) deljson_init++;
+
+      if (comm->me == 0) {
+        indent.resize(--json_level*tab, ' ');
+        fprintf(fdel, "%s]\n", indent.c_str());
+        fflush(fdel);
+      }
+    }
+  }
+
   // delete atoms. loop in reverse order to avoid copying marked atoms
 
-  ndel = ndelone = 0;
+  int ndel, ndelone = 0;
   for (i = atom->nlocal - 1; i >= 0; i--) {
-    if (mark[i] == 1) {
+    if (mark[i] > 0) {
       avec->copy(atom->nlocal - 1, i, 1);
       atom->nlocal--;
       ndelone++;
@@ -1105,49 +1176,10 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
 
   atom->natoms -= ndel;
 
-  if (comm->me == 0)
-    MPI_Reduce(MPI_IN_PLACE, deletecount, ndelcomm, MPI_DOUBLE, MPI_SUM, 0, world);
-  else
-    MPI_Reduce(deletecount, deletecount, ndelcomm, MPI_DOUBLE, MPI_SUM, 0, world);
-
-  if (comm->me == 0) {
-    if (masslimitflag) {
-      int printflag = 0;
-      for (int m = 0; m < Nspec; m++) {
-        if (deletecount[m] > 0) {
-          if (printflag == 0) {
-            fmt::print(fdel, "Timestep {}", update->ntimestep);
-            printflag = 1;
-          }
-          fprintf(fdel, " %g ", deletecount[m]);
-          for (j = 0; j < ntypes; j++) {
-            int itemp = MolName[ntypes * m + j];
-            if (itemp != 0) {
-              if (eletype)
-                fprintf(fdel, "%s", eletype[j]);
-              else
-                fprintf(fdel, "%c", ele[j]);
-              if (itemp != 1) fprintf(fdel, "%d", itemp);
-            }
-          }
-        }
-      }
-      if (printflag) {
-        fprintf(fdel, "\n");
-        fflush(fdel);
-      }
-    } else {
-      int writeflag = 0;
-      for (i = 0; i < ndelspec; i++)
-        if (deletecount[i]) writeflag = 1;
-
-      if (writeflag) {
-        fmt::print(fdel, "{}", update->ntimestep);
-        for (i = 0; i < ndelspec; i++) { fprintf(fdel, "\t%g", deletecount[i]); }
-        fprintf(fdel, "\n");
-        fflush(fdel);
-      }
-    }
+  // push back delete_Tcount on every step
+  if (delete_Nsteps > 0) {
+    for (i = delete_Nsteps - 1; i > 0; i--) delete_Tcount[i] = delete_Tcount[i - 1];
+    delete_Tcount[0] += this_delete_Tcount;
   }
 
   if (ndel && (atom->map_style != Atom::MAP_NONE)) {
@@ -1162,6 +1194,7 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
   memory->destroy(marklist);
   memory->destroy(mark);
   memory->destroy(deletecount);
+  memory->destroy(molrange);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1171,18 +1204,6 @@ double FixReaxFFSpecies::compute_vector(int n)
   if (n == 0) return vector_nmole;
   if (n == 1) return vector_nspec;
   return 0.0;
-}
-
-/* ---------------------------------------------------------------------- */
-
-int FixReaxFFSpecies::nint(const double &r)
-{
-  int i = 0;
-  if (r > 0.0)
-    i = static_cast<int>(r + 0.5);
-  else if (r < 0.0)
-    i = static_cast<int>(r - 0.5);
-  return i;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1227,7 +1248,7 @@ double FixReaxFFSpecies::memory_usage()
 {
   double bytes;
 
-  bytes = 4 * nmax * sizeof(double);    // clusterID + x0
+  bytes = 3 * nmax * sizeof(double);    // clusterID + x0
 
   return bytes;
 }
