@@ -11,7 +11,7 @@
   Please cite the related publication:
   H. M. Aktulga, J. C. Fogarty, S. A. Pandit, A. Y. Grama,
   "Parallel Reactive Molecular Dynamics: Numerical Methods and
-  Algorithmic Techniques", Parallel Computing, in press.
+  Algorithmic Techniques", Parallel Computing,  38, 245-259 (2012).
 
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License as
@@ -39,7 +39,10 @@
 
 using LAMMPS_NS::utils::open_potential;
 using LAMMPS_NS::utils::getsyserror;
+using LAMMPS_NS::utils::strmatch;
 using LAMMPS_NS::utils::uppercase;
+using LAMMPS_NS::EOFException;
+using LAMMPS_NS::ValueTokenizer;
 
 namespace ReaxFF {
 
@@ -54,29 +57,36 @@ namespace ReaxFF {
                         control_params *control, MPI_Comm world)
   {
     char ****tor_flag;
-    auto error = control->error_ptr;
-    auto lmp = control->lmp_ptr;
-    auto memory = control->lmp_ptr->memory;
+    auto *error = control->error_ptr;
+    auto *lmp = control->lmp_ptr;
+    auto *memory = control->lmp_ptr->memory;
 
     // read and parse the force field only on rank 0
 
-#define THROW_ERROR(txt)                                                \
-    throw ffield_parser_error(fmt::format("{}:{}: {}",filename,lineno,txt))
+#define THROW_ERROR(txt) throw ffield_parser_error(fmt::format("{}:{}: {}", filename, lineno, txt))
+
+#define CHECK_COLUMNS(want)                                                          \
+  if (values.count() < static_cast<std::size_t>(want))                               \
+    throw ffield_parser_error(fmt::format("{}:{}: Invalid force field file format: " \
+                                          " expected {} columns but found {}",       \
+                                          filename, lineno, want, values.count()))
 
     if (control->me == 0) {
-      FILE *fp = LAMMPS_NS::utils::open_potential(filename, lmp, nullptr);
+      FILE *fp = open_potential(filename, lmp, nullptr);
       if (!fp)
-        error->one(FLERR,fmt::format("The ReaxFF parameter file {} cannot be opened: {}",
-                                     filename, getsyserror()));
+        error->one(FLERR,"The ReaxFF parameter file {} cannot be opened: {}",
+                   filename, getsyserror());
       LAMMPS_NS::TextFileReader reader(fp, "ReaxFF parameter");
       reader.ignore_comments = false;
 
       try {
         int i,j,k,l,m,n,lineno = 0;
 
-        // skip header comment line
+        // check if header comment line is present
 
-        reader.skip_line();
+        auto *line = reader.next_line();
+        if (strmatch(line, "^\\s*[0-9]+\\s+!.*general parameters.*"))
+          THROW_ERROR("First line of ReaxFF potential file must be a comment or empty");
         ++lineno;
 
         // set some defaults
@@ -158,8 +168,7 @@ namespace ReaxFF {
 
           if ((values.count() < 8) && !lgflag)
             THROW_ERROR("This force field file requires using 'lgvdw yes'");
-          if (values.count() < 9)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(9);
 
           // copy element symbol in uppercase and truncate stored element symbol if necessary
           auto element = uppercase(values.next_string());
@@ -180,8 +189,7 @@ namespace ReaxFF {
 
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 8)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(8);
 
           sbp[i].alpha      = values.next_double();
           sbp[i].gamma_w    = values.next_double();
@@ -196,8 +204,7 @@ namespace ReaxFF {
 
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 8)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(8);
 
           sbp[i].r_pi_pi    = values.next_double();
           sbp[i].p_lp2      = values.next_double();
@@ -211,8 +218,7 @@ namespace ReaxFF {
 
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 8)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(8);
 
           sbp[i].p_ovun2    = values.next_double();
           sbp[i].p_val3     = values.next_double();
@@ -227,15 +233,13 @@ namespace ReaxFF {
 
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 5)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(8);
 
-          sbp[i].Z2    = values.next_double();
+          sbp[i].Z2  	     = values.next_double();
           sbp[i].r_reax2     = values.next_double();
 	  sbp[i].r_zbl2      = values.next_double(); 
-          sbp[i].r_max_reax2   =   values.next_double();
-	  sbp[i].r_max_zbl2   =   values.next_double();
-
+          sbp[i].r_max_reax2 = values.next_double();
+	  sbp[i].r_max_zbl2  = values.next_double();
 	  
           // read line six only when lgflag != 0
 
