@@ -246,9 +246,14 @@ namespace ReaxFF {
           if (lgflag) {
             values = reader.next_values(0);
             ++lineno;
-            if (values.count() < 2)
-              THROW_ERROR("Invalid force field file format");
-            sbp[i].lgcij    = values.next_double();
+         
+	    // if line does not start with a floating point number, i.e. is the start
+            // of the data for the next element, the file does not support lgflag != 0
+            if (!values.matches("^\\s*\\f+\\s*"))
+              THROW_ERROR("ReaxFF potential file is not compatible with 'lgvdw yes'");
+
+            CHECK_COLUMNS(2);
+	    sbp[i].lgcij    = values.next_double();
             sbp[i].lgre     = values.next_double();
           } else sbp[i].lgcij = sbp[i].lgre = 0.0;
 
@@ -259,27 +264,23 @@ namespace ReaxFF {
             // Shielding van der Waals?
             if (sbp[i].gamma_w > 0.5) {
               if (gp.vdw_type != 0 && gp.vdw_type != 3) {
-                const auto errmsg
-                  = fmt::format("Van der Waals parameters for element {} "
+                 error->warning(FLERR, "Van der Waals parameters for element {} "          
                                 "indicate inner wall+shielding, but earlier "
                                 "atoms indicate a different van der Waals "
                                 "method. This may cause division-by-zero "
                                 "errors. Keeping van der Waals setting for "
                                 "earlier atoms.",sbp[i].name);
-                error->warning(FLERR,errmsg);
               } else {
                 gp.vdw_type = 3;
               }
             } else {  // No shielding van der Waals parameters present
               if ((gp.vdw_type != 0) && (gp.vdw_type != 2)) {
-                const auto errmsg
-                  = fmt::format("Van der Waals parameters for element {} "
+                 error->warning(FLERR, "Van der Waals parameters for element {} "                 
                                 "indicate inner wall withou shielding, but "
                                 "earlier atoms indicate a different van der "
                                 "Waals-method. This may cause division-by-"
                                 "zero errors. Keeping van der Waals setting "
                                 "for earlier atoms.", sbp[i].name);
-                error->warning(FLERR,errmsg);
               } else {
                 gp.vdw_type = 2;
               }
@@ -287,22 +288,19 @@ namespace ReaxFF {
           } else { // No Inner wall parameters present
             if (sbp[i].gamma_w > 0.5) { // Shielding vdWaals
               if ((gp.vdw_type != 0) && (gp.vdw_type != 1)) {
-                const auto errmsg
-                  = fmt::format("Van der Waals parameters for element {} "
+                 error->warning(FLERR, "Van der Waals parameters for element {} "
                                 "indicate shielding without inner wall, but "
                                 "earlier elements indicate a different van der "
                                 "Waals method. This may cause division-by-zero "
                                 "errors. Keeping van der Waals setting for "
                                 "earlier atoms.", sbp[i].name);
-                error->warning(FLERR,errmsg);
               } else {
                 gp.vdw_type = 1;
               }
             } else {
-              error->one(FLERR,fmt::format("Inconsistent van der Waals "
+              error->one(FLERR, "Inconsistent van der Waals parameters: "
                                            "parameters: No shielding or inner "
-                                           "wall set for element {}",
-                                           sbp[i].name));
+                                           "wall set for element {}", sbp[i].name);
             }
           }
         }
