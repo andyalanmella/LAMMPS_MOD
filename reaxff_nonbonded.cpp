@@ -11,7 +11,7 @@
   Please cite the related publication:
   H. M. Aktulga, J. C. Fogarty, S. A. Pandit, A. Y. Grama,
   "Parallel Reactive Molecular Dynamics: Numerical Methods and
-  Algorithmic Techniques", Parallel Computing, in press.
+  Algorithmic Techniques", Parallel Computing, 38 (4-5), 245-259.
 
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License as
@@ -220,6 +220,7 @@ namespace ReaxFF {
             { // inner wall
               e_core = twbp->ecore * exp(twbp->acore * (1.0-(r_ij/twbp->rcore)));
               data->my_en.e_vdW += OFF * Tap * e_core;
+	      
 	      de_core = -(twbp->acore/twbp->rcore) * e_core;
               CEvd += OFF* (dTap * e_core + Tap * de_core / r_ij)
 		+ dOFF * (Tap * e_core);
