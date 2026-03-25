@@ -31,4 +31,8 @@ el 2025 será incluido en el codigo modidificado de Francisco.
 A continuación se realizaran actualizaciones a este código para actualizarla. Usaremos Git
 para llevar un control de cambios.
 
+El archivo reaxff_bond_orders.cpp no cambia entre la version 22 y 25, pero la version de Rafael incluye 
+varias modificaciones extra asociadas a ZBL
 
+El archivo reaxff_bonds.cpp de Rafael carece de la linea 77 que aparece en las versiones 22 y 25 y que dice 
+if ((type_i < 0) || (type_j < 0)) continue;  
