@@ -222,7 +222,7 @@ namespace ReaxFF {
 
           sbp[i].p_ovun2    = values.next_double();
           sbp[i].p_val3     = values.next_double();
-	  values.skip();
+          values.skip();
           sbp[i].valency_val= values.next_double();
           sbp[i].p_val5     = values.next_double();
           sbp[i].rcore2     = values.next_double();
@@ -237,23 +237,23 @@ namespace ReaxFF {
 
           sbp[i].Z2  	     = values.next_double();
           sbp[i].r_reax2     = values.next_double();
-	  sbp[i].r_zbl2      = values.next_double(); 
+          sbp[i].r_zbl2      = values.next_double(); 
           sbp[i].r_max_reax2 = values.next_double();
-	  sbp[i].r_max_zbl2  = values.next_double();
+          sbp[i].r_max_zbl2  = values.next_double();
 	  
           // read line six only when lgflag != 0
 
           if (lgflag) {
             values = reader.next_values(0);
             ++lineno;
-         
-	    // if line does not start with a floating point number, i.e. is the start
+
+            // if line does not start with a floating point number, i.e. is the start
             // of the data for the next element, the file does not support lgflag != 0
             if (!values.matches("^\\s*\\f+\\s*"))
               THROW_ERROR("ReaxFF potential file is not compatible with 'lgvdw yes'");
 
             CHECK_COLUMNS(2);
-	    sbp[i].lgcij    = values.next_double();
+            sbp[i].lgcij    = values.next_double();
             sbp[i].lgre     = values.next_double();
           } else sbp[i].lgcij = sbp[i].lgre = 0.0;
 
@@ -264,23 +264,24 @@ namespace ReaxFF {
             // Shielding van der Waals?
             if (sbp[i].gamma_w > 0.5) {
               if (gp.vdw_type != 0 && gp.vdw_type != 3) {
-                 error->warning(FLERR, "Van der Waals parameters for element {} "          
-                                "indicate inner wall+shielding, but earlier "
-                                "atoms indicate a different van der Waals "
-                                "method. This may cause division-by-zero "
-                                "errors. Keeping van der Waals setting for "
-                                "earlier atoms.",sbp[i].name);
+                error->warning(FLERR, "Van der Waalsp'arameters for element {} "
+                               "indicate inner wall+shielding, but earlier "
+                               "atoms indicate a different van der Waals "
+                               "method. This may cause division-by-zero "
+                               "errors. Keeping van der Waals setting for "
+                               "earlier atoms.",sbp[i].name);
+
               } else {
                 gp.vdw_type = 3;
               }
             } else {  // No shielding van der Waals parameters present
               if ((gp.vdw_type != 0) && (gp.vdw_type != 2)) {
-                 error->warning(FLERR, "Van der Waals parameters for element {} "                 
-                                "indicate inner wall withou shielding, but "
-                                "earlier atoms indicate a different van der "
-                                "Waals-method. This may cause division-by-"
-                                "zero errors. Keeping van der Waals setting "
-                                "for earlier atoms.", sbp[i].name);
+                error->warning(FLERR, "Van der Waals parameters for element {} "                 
+                               "indicate inner wall withou shielding, but "
+                               "earlier atoms indicate a different van der "
+                               "Waals-method. This may cause division-by-"
+                               "zero errors. Keeping van der Waals setting "
+                               "for earlier atoms.", sbp[i].name);
               } else {
                 gp.vdw_type = 2;
               }
@@ -288,19 +289,18 @@ namespace ReaxFF {
           } else { // No Inner wall parameters present
             if (sbp[i].gamma_w > 0.5) { // Shielding vdWaals
               if ((gp.vdw_type != 0) && (gp.vdw_type != 1)) {
-                 error->warning(FLERR, "Van der Waals parameters for element {} "
-                                "indicate shielding without inner wall, but "
-                                "earlier elements indicate a different van der "
-                                "Waals method. This may cause division-by-zero "
-                                "errors. Keeping van der Waals setting for "
-                                "earlier atoms.", sbp[i].name);
+                error->warning(FLERR, "Van der Waals parameters for element {} "
+                               "indicate shielding without inner wall, but "
+                               "earlier elements indicate a different van der "
+                               "Waals method. This may cause division-by-zero "
+                               "errors. Keeping van der Waals setting for "
+                               "earlier atoms.", sbp[i].name);
               } else {
                 gp.vdw_type = 1;
               }
             } else {
               error->one(FLERR, "Inconsistent van der Waals parameters: "
-                                           "parameters: No shielding or inner "
-                                           "wall set for element {}", sbp[i].name);
+                         "No shielding or inner wall set for element {}", sbp[i].name);
             }
           }
         }
@@ -309,8 +309,7 @@ namespace ReaxFF {
         for (i = 0; i < ntypes; i++) {
           if ((sbp[i].mass < 21) &&
               (sbp[i].valency_val != sbp[i].valency_boc)) {
-            error->warning(FLERR,fmt::format("Changed valency_val to valency"
-                                             "_boc for {}", sbp[i].name));
+            error->warning(FLERR, "Changed valency_val to valency_boc for {}", sbp[i].name);
             sbp[i].valency_val = sbp[i].valency_boc;
           }
         }
@@ -328,8 +327,7 @@ namespace ReaxFF {
 
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 10)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(10);
 
           j = values.next_int() - 1;
           k = values.next_int() - 1;
@@ -352,8 +350,7 @@ namespace ReaxFF {
 
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 8)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(7);
 
           if ((j < ntypes) && (k < ntypes)) {
             tbp[j][k].p_be2 = tbp[k][j].p_be2 = values.next_double();
@@ -362,7 +359,11 @@ namespace ReaxFF {
             values.skip();
             tbp[j][k].p_bo1 = tbp[k][j].p_bo1 = values.next_double();
             tbp[j][k].p_bo2 = tbp[k][j].p_bo2 = values.next_double();
-            tbp[j][k].ovc   = tbp[k][j].ovc   = values.next_double();
+            // if the 8th value is missing use 0.0
+            if (values.has_next())
+              tbp[j][k].ovc   = tbp[k][j].ovc   = values.next_double();
+            else
+              tbp[j][k].ovc   = tbp[k][j].ovc   = 0.0;
           }
         }
 
@@ -382,7 +383,7 @@ namespace ReaxFF {
 
             // additions for additional vdWaals interaction types - inner core
 
-	    tbp[i][j].rcore   = tbp[j][i].rcore   = sqrt(sbp[i].rcore2 * sbp[j].rcore2);
+            tbp[i][j].rcore   = tbp[j][i].rcore   = sqrt(sbp[i].rcore2 * sbp[j].rcore2);
             tbp[i][j].ecore   = tbp[j][i].ecore   = sqrt(sbp[i].ecore2 * sbp[j].ecore2);
             tbp[i][j].acore   = tbp[j][i].acore   = sqrt(sbp[i].acore2 * sbp[j].acore2);
 
@@ -410,8 +411,7 @@ namespace ReaxFF {
         for (i = 0; i < n; ++i) {
           values = reader.next_values(0);
           ++lineno;
-          if ((int)values.count() < 8 + lgflag)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(8 + lgflag);
 
           j = values.next_int() - 1;
           k = values.next_int() - 1;
@@ -455,8 +455,7 @@ namespace ReaxFF {
         for (i = 0; i < n; ++i) {
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 10)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(10);
 
           j = values.next_int() - 1;
           k = values.next_int() - 1;
@@ -510,8 +509,7 @@ namespace ReaxFF {
         for (i = 0; i < n; ++i) {
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 9)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(9);
 
           j = values.next_int() - 1;
           k = values.next_int() - 1;
@@ -570,22 +568,24 @@ namespace ReaxFF {
           }
         }
 
-        // next line is number of hydrogen bond parameters
-
-        values = reader.next_values(0);
-        n = values.next_int();
-        ++lineno;
+        // next line is number of hydrogen bond parameters. that block may be missing
 
         for (i = 0; i < ntypes; ++i)
           for (j = 0; j < ntypes; ++j)
             for (k = 0; k < ntypes; ++k)
               hbp[i][j][k].r0_hb = -1.0;
 
+        auto *thisline = reader.next_line();
+        if (!thisline) throw EOFException("ReaxFF parameter file has no hydrogen bond parameters");
+
+        values = ValueTokenizer(thisline);
+        n = values.next_int();
+        ++lineno;
+
         for (i = 0; i < n; ++i) {
           values = reader.next_values(0);
           ++lineno;
-          if (values.count() < 7)
-            THROW_ERROR("Invalid force field file format");
+          CHECK_COLUMNS(7);
 
           j = values.next_int() - 1;
           k = values.next_int() - 1;
@@ -603,6 +603,8 @@ namespace ReaxFF {
         }
 
         memory->destroy(tor_flag);
+      } catch (EOFException &e) {
+        error->warning(FLERR, e.what());
       } catch (std::exception &e) {
         error->one(FLERR,e.what());
       }
@@ -639,4 +641,5 @@ namespace ReaxFF {
     control->nonb_cut  = reax->gp.l[12];
   }
 #undef THROW_ERROR
+#undef CHECK_COLUMNS
 }
