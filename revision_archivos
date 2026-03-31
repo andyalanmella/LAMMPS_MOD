@@ -1,0 +1,36 @@
+Archivo				ZBL	estado
+-----------------------------------------------	
+compute_spec_atom.cpp		NO 	OK
+compute_spec_atom.h		NO 	OK
+fix_acks2_reaxff.cpp		NO 	OK
+fix_acks2_reaxff.h		NO 	OK
+fix_qeq_reaxff.cpp		YES	OK
+fix_qeq_reaxff.h		YES	OK
+fix_reaxff_bonds.cpp		NO 	OK
+fix_reaxff_bonds.h		NO 	OK
+fix_reaxff.cpp			NO	OK
+fix_reaxff.h			NO	OK
+fix_reaxff_species.cpp		?	
+fix_reaxff_species.h		NO	OK
+pair_reaxff.cpp			?	
+pair_reaxff.h			NO	OK
+reaxff_allocate.cpp		NO	OK
+reaxff_api.h			?	
+reaxff_bond_orders.cpp		YES	OK
+reaxff_bonds.cpp		?		
+reaxff_control.cpp		NO	OK
+reaxff_defs.h			NO	OK
+reaxff_ffield.cpp		YES	OK
+reaxff_forces.cpp		NO	OK
+reaxff_hydrogen_bonds.cpp	?
+reaxff_init_md.cpp		NO	OK
+reaxff_inline.h			NO	OK
+reaxff_list.cpp			NO	OK
+reaxff_lookup.cpp		NO	OK
+reaxff_multi_body.cpp		NO	OK
+reaxff_nonbonded.cpp		YES	OK
+reaxff_reset_tools.cpp		NO	OK
+reaxff_tool_box.cpp		?
+reaxff_torsion_angles.cpp	NO	OK
+reaxff_types.h			YES	OK
+reaxff_valence_angles.cpp	NO	OK

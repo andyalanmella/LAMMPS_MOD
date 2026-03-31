@@ -934,7 +934,7 @@ void FixReaxFFSpecies::WritePos(int Nmole, int Nspec)
     com_tmp = 0.0;
     MPI_Reduce(&totm, &com_tmp, 1, MPI_DOUBLE, MPI_SUM, 0, world);
     totm = com_tmp;
-   
+
     MPI_Reduce(Name, Nameall, nutypes, MPI_INT, MPI_SUM, 0, world);
     for (n = 0; n < nutypes; n++) Name[n] = Nameall[n];
 
@@ -984,7 +984,7 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
       return;
     }
   }
-  
+
   int j, m, n, itype, cid;
   int count, count_tmp;
   int *Nameall;
@@ -1071,7 +1071,7 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
 
       if (totalmass > massmin && totalmass < massmax) {
         this_delete_Tcount++;
-	for (j = 0; j < nmarklist; j++) {
+        for (j = 0; j < nmarklist; j++) {
           mark[marklist[j]] = m;
           deletecount[Mol2Spec[m - 1]] += 1.0 / (double) count;
         }
@@ -1082,7 +1082,7 @@ void FixReaxFFSpecies::DeleteSpecies(int Nmole, int Nspec)
           if (del_species[i] == species_str) {
             this_delete_Tcount++;
             for (j = 0; j < nmarklist; j++) {
-              mark[marklist[j]] = 1;
+              mark[marklist[j]] = m;
               deletecount[i] += 1.0 / (double) count;
             }
             break;
@@ -1248,7 +1248,7 @@ double FixReaxFFSpecies::memory_usage()
 {
   double bytes;
 
-  bytes = 3 * nmax * sizeof(double);    // clusterID + x0
+  bytes = 3 * nmax * sizeof(double);    // x0
 
   return bytes;
 }

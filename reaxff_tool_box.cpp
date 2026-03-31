@@ -108,6 +108,6 @@ void sfree(LAMMPS_NS::Error *error_ptr, void *ptr, const std::string &name)
   }
 
   free(ptr);
-  ptr = nullptr;
+  ptr = nullptr;  // NOTE: this has no effect
 }
 }    // namespace ReaxFF

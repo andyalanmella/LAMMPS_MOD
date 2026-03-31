@@ -264,7 +264,7 @@ namespace ReaxFF {
             // Shielding van der Waals?
             if (sbp[i].gamma_w > 0.5) {
               if (gp.vdw_type != 0 && gp.vdw_type != 3) {
-                error->warning(FLERR, "Van der Waalsp'arameters for element {} "
+                error->warning(FLERR, "Van der Waals parameters for element {} "
                                "indicate inner wall+shielding, but earlier "
                                "atoms indicate a different van der Waals "
                                "method. This may cause division-by-zero "
@@ -276,7 +276,7 @@ namespace ReaxFF {
               }
             } else {  // No shielding van der Waals parameters present
               if ((gp.vdw_type != 0) && (gp.vdw_type != 2)) {
-                error->warning(FLERR, "Van der Waals parameters for element {} "                 
+                error->warning(FLERR, "Van der Waals parameters for element {} "
                                "indicate inner wall withou shielding, but "
                                "earlier atoms indicate a different van der "
                                "Waals-method. This may cause division-by-"
