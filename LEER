@@ -36,3 +36,43 @@ varias modificaciones extra asociadas a ZBL
 
 El archivo reaxff_bonds.cpp de Rafael carece de la linea 77 que aparece en las versiones 22 y 25 y que dice 
 if ((type_i < 0) || (type_j < 0)) continue;  
+
+El archivo pair_reaxff.cpp tiene una diferencia en las lineas 284:287 que dicen:
+  // insure I,J args are * *
+
+  if (strcmp(args[0],"*") != 0 || strcmp(args[1],"*") != 0)
+    error->all(FLERR,"Incorrect args for pair coefficients");
+
+Estas lineas no indican que se trate de ZBL sino que es un manejo de error, por lo que las mantengo.
+
+El archivo reaxff_api.h tiene solo una modificación en la linea 145  en la que afecta el uso de memoria, sin embargo 
+nada apunta a ZBL, el cambio es el siguiente:
+
+extern void sfree(LAMMPS_NS::Error *, void *, const std::string &);
+
+El archivo reaxff_bonds.cpp tiene solo la linea 77 if ((type_i < 0) || (type_j < 0)) continue; que correspondería a una 
+mejora en la estabilidad evitando crashear, pero podria producir errores resultados incorrectos silenciosamente 
+ya que podria dejar pasar posibles errores.
+
+El archivo reaxff_hydrogen_bonds.cpp presenta varias diferencias con respecto a la version 2025 que tiene que ver con los 
+controles de flujo, seguridad de memoria y contabilizacion de interacciones (++num_hb_intrs) de puentes de hidrogeno. 
+Si bien se mantienen estos cambios es importante tener esto claro y ademas agregar que no hay luces directas de que 
+esto contemple el uso de ZBL.  
+
+El archivo reaxff_tool_box.cpp tiene diferencias en:
+Manejo de errores: Original (reaxff_tool_box.cpp): Adopta una postura silenciosa. Si intentas liberar un puntero que ya es nullptr, 
+la función simplemente termina sin hacer nada (if (ptr == nullptr) return;).
+
+Modificado (reaxff_tool_box_mod.cpp): Adopta una postura estricta y ruidosa. Si el puntero es nullptr, asume que hay un error de 
+lógica en el programa (como un double free) y emite un mensaje de error detallado incluyendo el nombre de la variable.
+Cambios en la firma de funciones Original: void sfree(void *ptr). Solo necesita el puntero.
+
+Modificado: void sfree(LAMMPS_NS::Error *error_ptr, void *ptr, const std::string &name). Requiere el objeto de error de LAMMPS y 
+el nombre del arreglo para reportar fallos. 
+
+Si bien se mantienen estos cambios es importante tener esto claro y ademas agregar que no hay luces directas de que 
+esto contemple el uso de ZBL.  
+
+
+
+
