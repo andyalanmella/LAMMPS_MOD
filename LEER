@@ -34,9 +34,6 @@ para llevar un control de cambios.
 El archivo reaxff_bond_orders.cpp no cambia entre la version 22 y 25, pero la version de Rafael incluye 
 varias modificaciones extra asociadas a ZBL
 
-El archivo reaxff_bonds.cpp de Rafael carece de la linea 77 que aparece en las versiones 22 y 25 y que dice 
-if ((type_i < 0) || (type_j < 0)) continue;  
-
 El archivo pair_reaxff.cpp tiene una diferencia en las lineas 284:287 que dicen:
   // insure I,J args are * *
 
